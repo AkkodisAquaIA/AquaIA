@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QFileDialog,
-    QGroupBox,
     QProgressBar,
     QHBoxLayout,
     QComboBox,
@@ -36,92 +35,15 @@ from PySide6.QtWidgets import (
 )
 
 
+from modules.detection.interface_detection import InterfaceDetection
+
+
+
+
 from config import constants as cst
 from tools import utility_ihm as ihm
 
-
-
-#==================================================================================================
-
-# ==================================================================================================
-# COULEURS IHM AQUA-IA
-# ==================================================================================================
-
-COULEUR_AQUA_LIGHT = "#66FFCC"
-COULEUR_AQUA = "#00CC99"
-COULEUR_AQUA_DARK = "#006666"
-
-COULEUR_AQUA_TEXTE = "#003333"
-COULEUR_AQUA_PRESSED = "#009977"
-COULEUR_AQUA_DARK_PRESSED = "#004C4C"
-
-COULEUR_TEXTE = "#404040"
-COULEUR_TEXTE_SECONDAIRE = "#505050"
-
-COULEUR_FOND_IMAGE = "#202020"
-COULEUR_TEXTE_IMAGE = "#D0D0D0"
-COULEUR_BORDURE_IMAGE = "#808080"
-
-COULEUR_BBOX_ROUGE = "#CC0000"
-COULEUR_BBOX_VERTE = "#009600"
-
-COULEUR_BOUTON_NEUTRE = "#707070"
-COULEUR_BOUTON_NEUTRE_HOVER = "#909090"
-COULEUR_BOUTON_NEUTRE_PRESSED = "#505050"
-
-# État : à vérifier
-COULEUR_VERIFICATION_TEXTE = "#856404"
-COULEUR_VERIFICATION_FOND = "#FFF3CD"
-COULEUR_VERIFICATION_BORDURE = "#FFCC00"
-
-# État : incorrect
-COULEUR_ERREUR_TEXTE = "#721C24"
-COULEUR_ERREUR_FOND = "#F8D7DA"
-COULEUR_ERREUR_BORDURE = "#CC0000"
-
-
-
-COULEUR_DESACTIVE = "#D0D0D0"
-COULEUR_TEXTE_DESACTIVE = "#888888"
-COULEUR_BORDURE_DESACTIVE = "#BBBBBB"
-
-COULEUR_FOND_BOX = "#F8F8F8"
-COULEUR_BORDURE_BOX = "#B8B8B8"
-COULEUR_TITRE_BOX = COULEUR_AQUA_DARK
-
-
-# ==================================================================================================
-# COULEURS D'ÉTAT
-# ==================================================================================================
-
-COULEUR_SUCCES_TEXTE = "#155724"
-COULEUR_SUCCES_FOND = "#D4EDDA"
-COULEUR_SUCCES_BORDURE = "#C3E6CB"
-
-
-# ==========================================================
-# Style commun des barres de progression
-# ==========================================================
-STYLE_PROGRESSION = f"""
-    QProgressBar {{
-        border: 1px solid {COULEUR_AQUA_DARK};
-        border-radius: 5px;
-        background-color: #E8E8E8;
-        color: {COULEUR_TEXTE};
-        text-align: center;
-        font-weight: bold;
-    }}
-
-    QProgressBar::chunk {{
-        background-color: {COULEUR_AQUA};
-        border-radius: 4px;
-    }}
-"""
-
-
-
-
-
+from config import theme
 
 
 
@@ -161,109 +83,7 @@ class IhmAquaIa(QMainWindow):
 #  Fonctions génériques 
 #========================================================================================
 
-    # Création Label Affichage
-    def _creer_label_affichage(
-        self,
-        texte,
-        largeur_min=600,
-        hauteur_min=200
-    ):
-            """
-            Crée une zone standard d'affichage d'image.
-            """
-
-            label = QLabel(texte)
-            label.setAlignment(Qt.AlignCenter)
-            label.setMinimumSize( largeur_min, hauteur_min)
-            label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-            label.setStyleSheet(
-                f"""
-                QLabel {{
-                    background-color: {COULEUR_FOND_IMAGE};
-                    color: {COULEUR_TEXTE_IMAGE};
-                    border: 1px solid {COULEUR_BORDURE_IMAGE};
-                }}
-                """
-            )
-
-            return label
-
-    def _style_bouton(
-        self,
-        couleur_fond,
-        couleur_texte,
-        couleur_bordure,
-        couleur_hover,
-        couleur_texte_hover,
-        couleur_pressed,
-        couleur_texte_pressed="white"
-    ):
-        """
-        Génère le style CSS standard d'un bouton Aqua-IA.
-        """
-
-        return f"""
-            QPushButton {{
-                background-color: {couleur_fond};
-                color: {couleur_texte};
-                border: 1px solid {couleur_bordure};
-                border-radius: 6px;
-                padding: 8px 18px;
-                font-weight: bold;
-            }}
-
-            QPushButton:hover {{
-                background-color: {couleur_hover};
-                color: {couleur_texte_hover};
-            }}
-
-            QPushButton:pressed {{
-                background-color: {couleur_pressed};
-                color: {couleur_texte_pressed};
-            }}
-
-            QPushButton:disabled {{
-                background-color: {COULEUR_DESACTIVE};
-                color: {COULEUR_TEXTE_DESACTIVE};
-                border-color: {COULEUR_BORDURE_DESACTIVE};
-            }}
-        """
-
-    def _creer_box(
-        self,
-        titre
-    ):
-        """
-        Crée une box standard avec un cadre fin et un titre.
-        """
-
-        box = QGroupBox(titre)
-
-        box.setStyleSheet(
-            f"""
-            QGroupBox {{
-                background-color: {COULEUR_FOND_BOX};
-                color: {COULEUR_TITRE_BOX};
-                border: 1px solid {COULEUR_BORDURE_BOX};
-                border-radius: 6px;
-                margin-top: 10px;
-                padding-top: 10px;
-                font-weight: bold;
-            }}
-
-            QGroupBox::title {{
-                subcontrol-origin: margin;
-                subcontrol-position: top left;
-                left: 12px;
-                padding: 0 5px;
-                background-color: {COULEUR_FOND_BOX};
-                color: {COULEUR_TITRE_BOX};
-            }}
-            """
-        )
-
-        return box
-
+ 
     def image_precedente(self):
         """
         Sélectionne l'image précédente.
@@ -321,7 +141,7 @@ class IhmAquaIa(QMainWindow):
         titre.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_AQUA_DARK};
+                color: {theme.COULEUR_AQUA_DARK};
                 font-size: 24px;
                 font-weight: bold;
                 padding-top: 5px;
@@ -339,7 +159,7 @@ class IhmAquaIa(QMainWindow):
         sous_titre.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_TEXTE_SECONDAIRE};
+                color: {theme.COULEUR_TEXTE_SECONDAIRE};
                 font-size: 14px;
                 padding-bottom: 8px;
             }}
@@ -359,7 +179,7 @@ class IhmAquaIa(QMainWindow):
         # ==========================================================
         # Box principale
         # ==========================================================
-        box_selection = self._creer_box(
+        box_selection = ihm.creer_box(
             "Sélection du répertoire"
         )
 
@@ -389,13 +209,13 @@ class IhmAquaIa(QMainWindow):
         self.bouton_parcourir = QPushButton("Parcourir...")
 
         self.bouton_parcourir.setStyleSheet(
-            self._style_bouton(
-                couleur_fond=COULEUR_AQUA,
-                couleur_texte=COULEUR_AQUA_TEXTE,
-                couleur_bordure=COULEUR_AQUA_DARK,
-                couleur_hover=COULEUR_AQUA_LIGHT,
-                couleur_texte_hover=COULEUR_AQUA_TEXTE,
-                couleur_pressed=COULEUR_AQUA_PRESSED
+            ihm.style_bouton(
+                couleur_fond= theme.COULEUR_AQUA,
+                couleur_texte= theme.COULEUR_AQUA_TEXTE,
+                couleur_bordure= theme.COULEUR_AQUA_DARK,
+                couleur_hover=theme.COULEUR_AQUA_LIGHT,
+                couleur_texte_hover= theme.COULEUR_AQUA_TEXTE,
+                couleur_pressed= theme.COULEUR_AQUA_PRESSED
             )
         )
 
@@ -493,6 +313,12 @@ class IhmAquaIa(QMainWindow):
         self.progression_images.setValue(0)
 
         # ==========================================================
+        # Réinitialisation de l'état visuel
+        # ==========================================================
+        self._reinitialiser_style_etat_detection()
+
+
+        # ==========================================================
         # Mise à jour de l'état
         # ==========================================================
         if nombre_images == 0:
@@ -506,6 +332,7 @@ class IhmAquaIa(QMainWindow):
 
         self.bouton_lancer_detection.setEnabled(True)
 
+
         self.label_etat_detection.setText(
             f"{nombre_images} image(s) trouvée(s) "
             f"dans {nombre_repertoires} répertoire(s)."
@@ -516,6 +343,33 @@ class IhmAquaIa(QMainWindow):
         # Mise à jour de la consultation des annotations
         # ==========================================================
         self._charger_zones_annotations()
+
+
+    def _reinitialiser_style_etat_detection(self):
+        """
+        Rétablit le style standard du message d'état de la détection.
+        """
+
+        InterfaceDetection.reinitialiser_style_etat(
+            self.label_etat_detection
+        )
+
+
+
+
+    def _appliquer_style_detection_en_cours(self):
+        """
+        Applique le style visuel correspondant à une détection
+        en cours d'exécution.
+        """
+
+        InterfaceDetection.appliquer_style_en_cours(
+            self.label_etat_detection
+        )
+
+
+
+
 
 
     def _creer_zone_execution(
@@ -535,7 +389,7 @@ class IhmAquaIa(QMainWindow):
         # ==========================================================
         # Box principale
         # ==========================================================
-        box_execution = self._creer_box(
+        box_execution = ihm.creer_box(
             "Exécution de la détection"
         )
 
@@ -554,119 +408,35 @@ class IhmAquaIa(QMainWindow):
         # ==========================================================
         # Bouton de lancement
         # ==========================================================
-        self.bouton_lancer_detection = QPushButton(
-            "Lancer la détection"
-        )
+        self.bouton_lancer_detection = (InterfaceDetection.creer_bouton_lancer())
 
-        self.bouton_lancer_detection.setEnabled(False)
-
-        self.bouton_lancer_detection.setStyleSheet(
-            self._style_bouton(
-                couleur_fond=COULEUR_AQUA_DARK,
-                couleur_texte="white",
-                couleur_bordure=COULEUR_AQUA_DARK_PRESSED,
-                couleur_hover=COULEUR_AQUA,
-                couleur_texte_hover=COULEUR_AQUA_TEXTE,
-                couleur_pressed=COULEUR_AQUA_DARK_PRESSED
-            )
-        )
-
-        
 
         # ==========================================================
         # Répertoire courant
         # ==========================================================
-        self.label_repertoire_courant = QLabel(
-            "Répertoire : —"
-        )
-
-        self.label_repertoire_courant.setStyleSheet(
-            f"""
-            QLabel {{
-                color: {COULEUR_TEXTE};
-                font-weight: bold;
-                padding-top: 4px;
-            }}
-            """
-        )
+        self.label_repertoire_courant = (InterfaceDetection.creer_label_repertoire())
 
         # ==========================================================
         # Progression des répertoires
         # ==========================================================
-        self.progression_repertoires = QProgressBar()
+        self.progression_repertoires = (InterfaceDetection.creer_progression_repertoires())
 
-        self.progression_repertoires.setRange(
-            0,
-            1
-        )
-
-        self.progression_repertoires.setValue(0)
-
-        self.progression_repertoires.setFormat(
-            "%v / %m répertoires"
-        )
-
-        self.progression_repertoires.setFixedHeight(24)
-
-        self.progression_repertoires.setStyleSheet(
-            STYLE_PROGRESSION
-        )
 
         # ==========================================================
         # Image courante
         # ==========================================================
-        self.label_image_courante = QLabel(
-            "Image : —"
-        )
-
-        self.label_image_courante.setStyleSheet(
-            f"""
-            QLabel {{
-                color: {COULEUR_TEXTE};
-                font-weight: bold;
-                padding-top: 8px;
-            }}
-            """
-        )
+        self.label_image_courante = (InterfaceDetection.creer_label_image())
 
         # ==========================================================
         # Progression des images
         # ==========================================================
-        self.progression_images = QProgressBar()
+        self.progression_images = (InterfaceDetection.creer_progression_images())
 
-        self.progression_images.setRange(
-            0,
-            1
-        )
-
-        self.progression_images.setValue(0)
-
-        self.progression_images.setFormat(
-            "%v / %m images"
-        )
-
-        self.progression_images.setFixedHeight(24)
-
-        self.progression_images.setStyleSheet(
-            STYLE_PROGRESSION
-        )
 
         # ==========================================================
         # État général du traitement
         # ==========================================================
-        self.label_etat_detection = QLabel(
-            "En attente de la sélection d’un répertoire."
-        )
-
-        self.label_etat_detection.setStyleSheet(
-            f"""
-            QLabel {{
-                color: {COULEUR_TEXTE_SECONDAIRE};
-                font-style: italic;
-                padding: 4px;
-            }}
-            """
-        )
+        self.label_etat_detection = (InterfaceDetection.creer_label_etat())
 
         # ==========================================================
         # Placement des widgets
@@ -747,6 +517,8 @@ class IhmAquaIa(QMainWindow):
             box_execution
         )
 
+
+
     def _creer_consultation_annotations(
     self,
     layout_principal
@@ -764,7 +536,7 @@ class IhmAquaIa(QMainWindow):
         # ==========================================================
         # Box principale
         # ==========================================================
-        box_annotations = self._creer_box(
+        box_annotations = ihm.creer_box(
             "Consultation des annotations"
         )
 
@@ -803,13 +575,13 @@ class IhmAquaIa(QMainWindow):
 
 
         self.bouton_parcourir_annotations.setStyleSheet(
-            self._style_bouton(
-                couleur_fond=COULEUR_AQUA,
-                couleur_texte=COULEUR_AQUA_TEXTE,
-                couleur_bordure=COULEUR_AQUA_DARK,
-                couleur_hover=COULEUR_AQUA_LIGHT,
-                couleur_texte_hover=COULEUR_AQUA_TEXTE,
-                couleur_pressed=COULEUR_AQUA_PRESSED
+            ihm.style_bouton(
+                couleur_fond=theme.COULEUR_AQUA,
+                couleur_texte= theme.COULEUR_AQUA_TEXTE,
+                couleur_bordure= theme.COULEUR_AQUA_DARK,
+                couleur_hover=theme.COULEUR_AQUA_LIGHT,
+                couleur_texte_hover= theme.COULEUR_AQUA_TEXTE,
+                couleur_pressed= theme.COULEUR_AQUA_PRESSED
             )
         )
 
@@ -879,7 +651,7 @@ class IhmAquaIa(QMainWindow):
         self.label_position_image.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_AQUA_DARK};
+                color: {theme.COULEUR_AQUA_DARK};
                 font-weight: bold;
                 padding: 5px;
             }}
@@ -890,13 +662,13 @@ class IhmAquaIa(QMainWindow):
         # ==========================================================
         # Style des boutons de navigation
         # ==========================================================
-        style_navigation = self._style_bouton(
-            couleur_fond=COULEUR_BOUTON_NEUTRE,
+        style_navigation = ihm.style_bouton(
+            couleur_fond=theme.COULEUR_BOUTON_NEUTRE,
             couleur_texte="white",
-            couleur_bordure=COULEUR_BOUTON_NEUTRE_PRESSED,
-            couleur_hover=COULEUR_BOUTON_NEUTRE_HOVER,
+            couleur_bordure=theme.COULEUR_BOUTON_NEUTRE_PRESSED,
+            couleur_hover=theme.COULEUR_BOUTON_NEUTRE_HOVER,
             couleur_texte_hover="white",
-            couleur_pressed=COULEUR_BOUTON_NEUTRE_PRESSED
+            couleur_pressed=theme.COULEUR_BOUTON_NEUTRE_PRESSED
         )
 
         self.bouton_image_precedente.setStyleSheet(
@@ -950,7 +722,7 @@ class IhmAquaIa(QMainWindow):
         titre_image_originale.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_AQUA_DARK};
+                color: {theme.COULEUR_AQUA_DARK};
                 font-weight: bold;
                 font-size: 14px;
                 padding: 5px;
@@ -972,7 +744,7 @@ class IhmAquaIa(QMainWindow):
         titre_image_annotee.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_AQUA_DARK};
+                color: {theme.COULEUR_AQUA_DARK};
                 font-weight: bold;
                 font-size: 14px;
                 padding: 5px;
@@ -984,7 +756,7 @@ class IhmAquaIa(QMainWindow):
         # Image originale
         # ==========================================================
         self.label_image_originale = (
-            self._creer_label_affichage(
+            ihm.creer_label_affichage(
                 "Aucune image sélectionnée",
                 largeur_min=400,
                 hauteur_min=350
@@ -995,7 +767,7 @@ class IhmAquaIa(QMainWindow):
         # Image annotée
         # ==========================================================
         self.label_image_annotee = (
-            self._creer_label_affichage(
+            ihm.creer_label_affichage(
                 "Aucune annotation à afficher",
                 largeur_min=400,
                 hauteur_min=350
@@ -1016,7 +788,7 @@ class IhmAquaIa(QMainWindow):
         titre_classes.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_AQUA_DARK};
+                color: {theme.COULEUR_AQUA_DARK};
                 font-weight: bold;
                 font-size: 14px;
                 padding: 5px;
@@ -1051,8 +823,8 @@ class IhmAquaIa(QMainWindow):
             f"""
             QLabel {{
                 background-color: white;
-                color: {COULEUR_TEXTE};
-                border: 1px solid {COULEUR_BORDURE_IMAGE};
+                color: {theme.COULEUR_TEXTE};
+                border: 1px solid {theme.COULEUR_BORDURE_IMAGE};
                 border-radius: 4px;
                 padding: 10px;
             }}
@@ -1097,7 +869,7 @@ class IhmAquaIa(QMainWindow):
         self.label_fichier_annotation.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_TEXTE_SECONDAIRE};
+                color: {theme.COULEUR_TEXTE_SECONDAIRE};
                 padding: 5px;
                 font-style: italic;
             }}
@@ -1139,9 +911,9 @@ class IhmAquaIa(QMainWindow):
         self.bouton_annotation_correcte.setStyleSheet(
             f"""
             QPushButton {{
-                background-color: {COULEUR_SUCCES_FOND};
-                color: {COULEUR_SUCCES_TEXTE};
-                border: 1px solid {COULEUR_SUCCES_BORDURE};
+                background-color: {theme.COULEUR_SUCCES_FOND};
+                color: {theme.COULEUR_SUCCES_TEXTE};
+                border: 1px solid {theme.COULEUR_SUCCES_BORDURE};
                 border-radius: 6px;
                 padding: 8px 15px;
                 font-weight: bold;
@@ -1149,19 +921,19 @@ class IhmAquaIa(QMainWindow):
 
             QPushButton:hover {{
                 background-color: #C3E6CB;
-                border: 2px solid {COULEUR_SUCCES_TEXTE};
+                border: 2px solid {theme.COULEUR_SUCCES_TEXTE};
             }}
 
             QPushButton:checked {{
                 background-color: #70C080;
                 color: #0B3D18;
-                border: 3px solid {COULEUR_SUCCES_TEXTE};
+                border: 3px solid {theme.COULEUR_SUCCES_TEXTE};
             }}
 
             QPushButton:disabled {{
-                background-color: {COULEUR_DESACTIVE};
-                color: {COULEUR_TEXTE_DESACTIVE};
-                border: 1px solid {COULEUR_BORDURE_DESACTIVE};
+                background-color: {theme.COULEUR_DESACTIVE};
+                color: {theme.COULEUR_TEXTE_DESACTIVE};
+                border: 1px solid {theme.COULEUR_BORDURE_DESACTIVE};
             }}
             """
         )
@@ -1172,9 +944,9 @@ class IhmAquaIa(QMainWindow):
         self.bouton_annotation_verifier.setStyleSheet(
             f"""
             QPushButton {{
-                background-color: {COULEUR_VERIFICATION_FOND};
-                color: {COULEUR_VERIFICATION_TEXTE};
-                border: 1px solid {COULEUR_VERIFICATION_BORDURE};
+                background-color: {theme.COULEUR_VERIFICATION_FOND};
+                color: {theme.COULEUR_VERIFICATION_TEXTE};
+                border: 1px solid {theme.COULEUR_VERIFICATION_BORDURE};
                 border-radius: 6px;
                 padding: 8px 15px;
                 font-weight: bold;
@@ -1182,19 +954,19 @@ class IhmAquaIa(QMainWindow):
 
             QPushButton:hover {{
                 background-color: #FFE69C;
-                border: 2px solid {COULEUR_VERIFICATION_TEXTE};
+                border: 2px solid {theme.COULEUR_VERIFICATION_TEXTE};
             }}
 
             QPushButton:checked {{
                 background-color: #FFD966;
                 color: #5C4500;
-                border: 3px solid {COULEUR_VERIFICATION_TEXTE};
+                border: 3px solid {theme.COULEUR_VERIFICATION_TEXTE};
             }}
 
             QPushButton:disabled {{
-                background-color: {COULEUR_DESACTIVE};
-                color: {COULEUR_TEXTE_DESACTIVE};
-                border: 1px solid {COULEUR_BORDURE_DESACTIVE};
+                background-color: {theme.COULEUR_DESACTIVE};
+                color: {theme.COULEUR_TEXTE_DESACTIVE};
+                border: 1px solid {theme.COULEUR_BORDURE_DESACTIVE};
             }}
             """
         )
@@ -1205,9 +977,9 @@ class IhmAquaIa(QMainWindow):
         self.bouton_annotation_incorrecte.setStyleSheet(
             f"""
             QPushButton {{
-                background-color: {COULEUR_ERREUR_FOND};
-                color: {COULEUR_ERREUR_TEXTE};
-                border: 1px solid {COULEUR_ERREUR_BORDURE};
+                background-color: {theme.COULEUR_ERREUR_FOND};
+                color: {theme.COULEUR_ERREUR_TEXTE};
+                border: 1px solid {theme.COULEUR_ERREUR_BORDURE};
                 border-radius: 6px;
                 padding: 8px 15px;
                 font-weight: bold;
@@ -1215,19 +987,19 @@ class IhmAquaIa(QMainWindow):
 
             QPushButton:hover {{
                 background-color: #F1AEB5;
-                border: 2px solid {COULEUR_ERREUR_TEXTE};
+                border: 2px solid {theme.COULEUR_ERREUR_TEXTE};
             }}
 
             QPushButton:checked {{
                 background-color: #E88888;
                 color: #4A0F14;
-                border: 3px solid {COULEUR_ERREUR_TEXTE};
+                border: 3px solid {theme.COULEUR_ERREUR_TEXTE};
             }}
 
             QPushButton:disabled {{
-                background-color: {COULEUR_DESACTIVE};
-                color: {COULEUR_TEXTE_DESACTIVE};
-                border: 1px solid {COULEUR_BORDURE_DESACTIVE};
+                background-color: {theme.COULEUR_DESACTIVE};
+                color: {theme.COULEUR_TEXTE_DESACTIVE};
+                border: 1px solid {theme.COULEUR_BORDURE_DESACTIVE};
             }}
             """
         )
@@ -1265,9 +1037,9 @@ class IhmAquaIa(QMainWindow):
         self.label_recap_controle.setStyleSheet(
             f"""
             QLabel {{
-                color: {COULEUR_TEXTE};
+                color: {theme.COULEUR_TEXTE};
                 background-color: #F5F5F5;
-                border: 1px solid {COULEUR_BORDURE_IMAGE};
+                border: 1px solid {theme.COULEUR_BORDURE_IMAGE};
                 border-radius: 5px;
                 padding: 7px;
                 font-weight: bold;
@@ -1296,7 +1068,7 @@ class IhmAquaIa(QMainWindow):
         self.progress_controle.setFixedHeight(24)
 
         self.progress_controle.setStyleSheet(
-            STYLE_PROGRESSION
+            theme.STYLE_PROGRESSION
         )
 
 
@@ -1315,7 +1087,7 @@ class IhmAquaIa(QMainWindow):
         self.check_image_suivante_auto.setStyleSheet(
             f"""
             QCheckBox {{
-                color: {COULEUR_TEXTE};
+                color: {theme.COULEUR_TEXTE};
                 font-weight: bold;
                 padding: 4px;
             }}
@@ -2877,7 +2649,7 @@ class IhmAquaIa(QMainWindow):
         # Crayon des bounding boxes
         # ==========================================================
         pen_bbox = QPen(
-            QColor(COULEUR_BBOX_ROUGE)
+            QColor(theme.COULEUR_BBOX_ROUGE)
         )
 
         # Une ligne assez épaisse pour rester visible
@@ -3076,13 +2848,13 @@ class IhmAquaIa(QMainWindow):
         )
 
         self.bouton_quitter.setStyleSheet(
-            self._style_bouton(
-                couleur_fond=COULEUR_BOUTON_NEUTRE,
+            ihm.style_bouton(
+                couleur_fond=theme.COULEUR_BOUTON_NEUTRE,
                 couleur_texte="white",
-                couleur_bordure=COULEUR_BOUTON_NEUTRE_PRESSED,
-                couleur_hover=COULEUR_BOUTON_NEUTRE_HOVER,
+                couleur_bordure=theme.COULEUR_BOUTON_NEUTRE_PRESSED,
+                couleur_hover=theme.COULEUR_BOUTON_NEUTRE_HOVER,
                 couleur_texte_hover="white",
-                couleur_pressed=COULEUR_BOUTON_NEUTRE_PRESSED
+                couleur_pressed=theme.COULEUR_BOUTON_NEUTRE_PRESSED
             )
         )
 
@@ -3329,10 +3101,7 @@ class IhmAquaIa(QMainWindow):
             image_courante = images_courantes[self.index_image]
             self.label_image_courante.setText(f"Image : {image_courante.name}")
 
-            # TODO
-            # ------------------------------------------------------
-            # La future fonction de détection sera appelée ici
-            # ------------------------------------------------------
+            self._executer_detection_image(image_courante)
 
             self.index_image += 1
 
@@ -3356,6 +3125,21 @@ class IhmAquaIa(QMainWindow):
         QTimer.singleShot(0, self._traiter_image_suivante)
 
 
+    def _executer_detection_image(
+        self,
+        image
+    ):
+        """
+        Exécute la détection sur une image.
+
+        Cette méthode constitue le point de liaison entre
+        l'interface graphique et le moteur de détection.
+        """
+
+        pass
+
+
+
     def _terminer_detection(self):
         """
         Termine le traitement et réactive les commandes.
@@ -3363,18 +3147,11 @@ class IhmAquaIa(QMainWindow):
 
         self.bouton_lancer_detection.setEnabled(True)
         self.bouton_parcourir.setEnabled(True)
+
         self.label_etat_detection.setText("Détection terminée.")
-        self.label_etat_detection.setStyleSheet(
-            f"""
-            QLabel {{
-                color: {COULEUR_SUCCES_TEXTE};
-                background-color: {COULEUR_SUCCES_FOND};
-                border: 1px solid {COULEUR_SUCCES_BORDURE};
-                border-radius: 4px;
-                padding: 6px;
-                font-weight: bold;
-            }}
-            """
+        
+        InterfaceDetection.appliquer_style_termine(
+            self.label_etat_detection
         )
 
 
@@ -3410,9 +3187,9 @@ class IhmAquaIa(QMainWindow):
         self.index_repertoire = 0
         self.index_image = 0
 
-        self.label_etat_detection.setText(
-            "Détection en cours..."
-        )
+        self.label_etat_detection.setText("Détection en cours...")
+        self._appliquer_style_detection_en_cours()
+
 
         # Lance la première étape
         QTimer.singleShot(
