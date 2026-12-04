@@ -86,7 +86,6 @@ class Config:
 
     # --- model
     model_id: str = "facebook/dinov3-vits16-pretrain-lvd1689m"
-    token: Optional[str] = field(default_factory=lambda: os.environ.get("HF_TOKEN"))
 
     # --- training
     epochs: int = int(os.environ.get("EPOCHS", 30))
@@ -132,7 +131,7 @@ class Config:
             raise FileNotFoundError(f"data_dir introuvable : {self.data_dir}")
 
         # warning token
-        if self.token is None:
+        if not os.environ.get("HF_TOKEN"):
             print("⚠️ HF_TOKEN non défini (modèle gated ?)")
 
 
@@ -274,7 +273,7 @@ def main():
     if not train_dir.exists() or not val_dir.exists():
         raise RuntimeError(f"On attend {train_dir} et {val_dir}")
 
-    processor = AutoImageProcessor.from_pretrained(CFG.model_id, token=CFG.token)
+    processor = AutoImageProcessor.from_pretrained(CFG.model_id, token=os.environ.get("HF_TOKEN"))
 
     def pad_to_square(pil_img: Image.Image) -> Image.Image:
         """
@@ -332,7 +331,7 @@ def main():
 
     train_ds = ImageFolder(str(train_dir), transform=transform)
 
-    val_ds = ImageFolder(str(val_dir), transform=transform)
+    val_ds = ImageFolder(str(val_dir), transform=transform, allow_empty=True)
 
     num_classes = len(train_ds.classes)
     if len(val_ds.classes) != num_classes or train_ds.classes != val_ds.classes:
