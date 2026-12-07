@@ -17,8 +17,10 @@ LOSS_DISPLAY_NAMES = {
 }
 
 
+@torch.no_grad()
 def update_metric_dict(log_dict, loss_dict, batch_loss, split, num_batches):
-    """Accumulate per-batch losses into epoch-average metrics for this split, for training.
+    """Accumulate per-batch losses into epoch-average metrics for this split, for training,
+    without retaining batch autograd graphs.
     Args:
         log_dict (dict): Dictionary to store accumulated metrics for one epoch.
         loss_dict (dict): Dictionary containing per-batch loss values.
