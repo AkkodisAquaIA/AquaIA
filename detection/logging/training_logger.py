@@ -12,14 +12,14 @@ class TrainingLogger:
     """Persistent training logger: human-readable text train.log and run metadata run_meta.json,
     as well as TensorBoard implementation."""
 
-    def __init__(self, run_dir: str, run_id: str, config: dict, resume: bool = False):
+    def __init__(self, run_dir: str, run_id: str, config: dict, resume: bool = False, purge_step: Optional[int] = None):
         self.run_dir = Path(run_dir)
         self.run_id = run_id
         self.start_time = time.time()
 
         self._log_path = self.run_dir / "train.log"
         self._meta_path = self.run_dir / "run_meta.json"
-        self._tensorboard_writer = SummaryWriter(log_dir=str(self.run_dir / "tensorboard"))
+        self._tensorboard_writer = SummaryWriter(log_dir=str(self.run_dir / "tensorboard"), purge_step=purge_step)
 
         # Python logger — clear any handlers from a previous run with the same run_id
         # Create new or get used logger with specified name

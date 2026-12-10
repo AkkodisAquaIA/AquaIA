@@ -20,7 +20,7 @@ from detection.utils.config_utils import save_resolved_config
 from detection.utils.plot_utils import plot_metrics, save_sample_predictions
 from detection.dino.predict import predict, normalize_imgsz, postprocess_predictions
 from detection.logging import TrainingLogger, CheckpointManager
-from detection.checkpoint import load_pretrain_model_checkpoint, load_training_state_checkpoint
+from detection.checkpoint import load_pretrain_model_checkpoint, load_resume_checkpoint, load_training_state_checkpoint
 
 # !Temporary!
 # ------ START ------
@@ -133,6 +133,13 @@ def train_dino(config, resume_dir=None):
     # Use amp if device is cuda
     use_amp = device == "cuda"
 
+    start_epoch = 0
+    # Load and check checkpoint if resuming
+    if resume_dir:
+        ckpt, state = load_resume_checkpoint(resume_dir, device=device)
+        # Resume number of achieved epochs
+        start_epoch = state["epoch"]
+
     imgsz = normalize_imgsz(config, "training")
     train_set, val_set, num_classes = get_datasets(
         config["data"]["dataset_yaml"],
@@ -182,8 +189,25 @@ def train_dino(config, resume_dir=None):
     weights_dir = os.path.join(run_dir, "weights")
     os.makedirs(weights_dir, exist_ok=True)
 
+    # === Save resolved config.yaml ===
+    if not resume_dir:
+        save_resolved_config(
+            path=os.path.join(run_dir, "resolved_config.yaml"),
+            config=config,
+            device=device,
+            use_amp=use_amp,
+            run_dir=run_dir,
+        )
+
     # === Logging & checkpointing ===
-    logger = TrainingLogger(run_dir=run_dir, run_id=run_id, config=config, resume=bool(resume_dir))
+    logger = TrainingLogger(
+        run_dir=run_dir,
+        run_id=run_id,
+        config=config,
+        resume=bool(resume_dir),
+        # Hide old TensorBoard events from which epoch
+        purge_step=start_epoch + 1 if resume_dir else None,
+    )
     checkpoint_mgr = CheckpointManager(
         run_dir=run_dir,
         save_period=log_config.get("save_period", 0),
@@ -281,30 +305,22 @@ def train_dino(config, resume_dir=None):
     early_stopping_state = {"reference_val_map_50_95": None, "bad_evaluations": 0}
     best_validation_map_50_95 = float("-inf")
     metrics_history = []
-    start_epoch = 0
 
-    # === Load checkpoint if resuming (before compile) ===
+    # === Restore checkpoint state if resuming (before compile) ===
     if resume_dir:
-        last_weights = os.path.join(run_dir, "weights", "last.pt")
-        last_state = os.path.join(run_dir, "last_training_state.pt")
-
-        if os.path.exists(last_weights):
-            # Load the checkpoint from disk and move tensors to device
-            ckpt = torch.load(last_weights, map_location=device)
-            # Load the model state dict from the checkpoint into the model
-            model.load_state_dict(ckpt["model_state_dict"])
-            logger.info(f"[RESUME] Loaded model weights from {last_weights}")
-
-        if os.path.exists(last_state):
-            state = load_training_state_checkpoint(last_state, device=device)
-            optimizer.load_state_dict(state["optimizer_state_dict"])
-            scaler.load_state_dict(state["scaler_state_dict"])
-            if scheduler is not None and "scheduler_state_dict" in state:
-                scheduler.load_state_dict(state["scheduler_state_dict"])
-            # Resume number of achived epochs
-            start_epoch = state["epoch"]
-            early_stopping_state = state["early_stopping_state"]
-            logger.info(f"[RESUME] Resuming from epoch {start_epoch + 1}/{training_config['epochs']}")
+        # Load the model state dict from the checkpoint into the model
+        model.load_state_dict(ckpt["model_state_dict"])
+        logger.info(f"[RESUME] Loaded model weights from {Path(weights_dir) / 'last.pt'}")
+        optimizer.load_state_dict(state["optimizer_state_dict"])
+        scaler.load_state_dict(state["scaler_state_dict"])
+        if scheduler is not None and "scheduler_state_dict" in state:
+            scheduler.load_state_dict(state["scheduler_state_dict"])
+        early_stopping_state = state["early_stopping_state"]
+        del ckpt, state
+        logger.info(
+            f"[RESUME] Loaded checkpoint at epoch {start_epoch}. Training resumes at epoch {start_epoch + 1}. "
+            "For repeated epochs use the latest completed entry."
+        )
 
         # Load metrics history from metrics.npy if it exists
         metrics_path = Path(run_dir) / "metrics.npy"
@@ -482,7 +498,7 @@ def train_dino(config, resume_dir=None):
                 )
 
             completed_epochs = epoch + 1
-            checkpoint_mgr.step(completed_epochs, model, optimizer, scaler, scheduler, is_best=is_best)
+            checkpoint_mgr.step(completed_epochs, model, optimizer, scaler, scheduler, metrics_history, is_best=is_best)
             if early_stopped:
                 logger.info(
                     f"[EARLY STOPPING] epoch={completed_epochs} | val_map_50_95={validation_map_50_95:.4f} | "
@@ -495,43 +511,29 @@ def train_dino(config, resume_dir=None):
         # END for epoch loop
 
         # Training ended normally
-        checkpoint_mgr.save_final(completed_epochs, model, optimizer, scaler, scheduler)
+        checkpoint_mgr.save_final(completed_epochs, model, optimizer, scaler, scheduler, metrics_history)
         logger.finish(completed_epochs, early_stopped=early_stopped)
 
     # Like Ctrl + C
     except KeyboardInterrupt:
         logger.interrupted()
-        # Save partial metrics so the run isn't a total loss
-        if metrics_history:
-            np.save(os.path.join(run_dir, "metrics.npy"), metrics_history, allow_pickle=True)
         # Still raise exception so program exits
         raise
 
     except Exception as exc:
         logger.crash(str(exc))
-        if metrics_history:
-            np.save(os.path.join(run_dir, "metrics.npy"), metrics_history, allow_pickle=True)
         raise
 
-    # === Post-training: metrics, config, eval ===
+    # === Post-training: metrics and eval ===
     # metrics_history =
     # [ { "train": {"loss": ..., "loss_ce": ..., "loss_bbox": ..., "loss_giou": ..., "class_error":..., "cardinality_error":... },
     # "val": {"loss": ..., "loss_ce": ..., "loss_bbox": ..., "loss_giou": ..., "class_error":..., "cardinality_error":... },
     # "epoch": ... },
     # ... ]
-    np.save(os.path.join(run_dir, "metrics.npy"), metrics_history, allow_pickle=True)
     plot_metrics(run_dir)
 
     if train_set.augment:
         train_set.disable_augmentation()
-
-    save_resolved_config(
-        path=os.path.join(run_dir, "resolved_config.yaml"),
-        config=config,
-        device=device,
-        use_amp=use_amp,
-        run_dir=run_dir,
-    )
 
     # Load the checkpoint from disk and move tensors to device
     best_checkpoint = torch.load(os.path.join(weights_dir, "best.pt"), map_location=device)

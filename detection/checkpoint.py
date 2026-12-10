@@ -1,3 +1,4 @@
+from pathlib import Path
 import torch
 
 
@@ -46,10 +47,12 @@ def _get_model_state_dict(model, clone_to_cpu=False):
     return {key: value.detach().cpu().clone() for key, value in state_dict.items()}
 
 
-def save_model_checkpoint(path, model):
+def save_model_checkpoint(path, model, *, epoch=None):
     """Save model state dict for training and resume."""
     model_state_dict = _get_model_state_dict(model, clone_to_cpu=True)
     checkpoint = {"model_state_dict": model_state_dict}
+    if epoch is not None:
+        checkpoint["epoch"] = epoch
     torch.save(checkpoint, path)
 
 
@@ -72,3 +75,22 @@ def load_training_state_checkpoint(path, device="cpu"):
     """Load model epoch, optimizer state dict, scaler state dict and optionally scheduler state dict.
     For training and resume."""
     return torch.load(path, map_location=device)
+
+
+def load_resume_checkpoint(run_dir, device="cpu"):
+    """Load the model and training state after verifying their saved epochs match."""
+    run_dir = Path(run_dir)
+    last_weights = run_dir / "weights" / "last.pt"
+    last_state = run_dir / "last_training_state.pt"
+    missing = [str(path) for path in (last_weights, last_state) if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"Cannot resume: missing checkpoint file(s): {', '.join(missing)}")
+    # Load the checkpoint from disk and move tensors to device
+    weights = torch.load(last_weights, map_location=device)
+    state = load_training_state_checkpoint(last_state, device=device)
+    if weights["epoch"] != state["epoch"]:
+        raise ValueError(
+            f"Cannot resume: {last_weights} (epoch {weights['epoch']}) and "
+            f"{last_state} (epoch {state['epoch']}) must have the same epoch"
+        )
+    return weights, state
