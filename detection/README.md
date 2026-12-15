@@ -87,6 +87,13 @@ The active configuration files are:
 - `detection/infer_config_yolo.yaml` for YOLO inference and evaluation.
 - `num_queries` in [dino/dino_detector.py](dino/dino_detector.py) sets the maximum number of objects the DINO / DETR model can predict per image; remember to adjust it for your dataset before training.
 
+Set `data.norm` in the DINO training config to choose the normalization for training and validation.
+
+- `"dataset"` (default) reads `stats_<image_size>.npy` from the dataset directory.
+- `"imagenet"` uses the RGB mean `(0.485, 0.456, 0.406)` and standard deviation `(0.229, 0.224, 0.225)` recommended for DINOv3 LVD-1689M weights.
+
+DINO inference reads `data.norm` from the selected run's `resolved_config.yaml`. YOLO inference still requires the dataset statistics file for its shared data loader.
+
 For DINO, `model.init: random` uses a random DETR head; `model.init: pretrained` loads `model.init_checkpoint` (the source run's `weights/last.pt`). The DINO backbone remains pretrained and is not updated. A class-count change resets the classification layer. One uses this mechanisme for example to pre-train on the COCO dataset, then fine-tune on target data:
 
 1. **COCO pretraining:** use `model.init: random` on COCO.

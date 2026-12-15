@@ -62,6 +62,7 @@ def get_datasets(
     data_yaml_path,
     img_size=640,
     augmentation_config=None,
+    norm="dataset",
 ):
     """Create the training and validation datasets, return train_dataset, val_dataset, num_classes."""
     augmentation_config = augmentation_config or {}
@@ -72,12 +73,14 @@ def get_datasets(
         augment=augmentation_config.get("augment", False),
         augmentation_config=augmentation_config,
         letterbox=True,
+        norm=norm,
     )
     val_dataset = JpgDetectionDataset(
         dataset_root=data_yaml_path,
         data_split="val",
         img_size=img_size,
         letterbox=True,
+        norm=norm,
     )
     num_classes = train_dataset.num_classes
     return train_dataset, val_dataset, num_classes
@@ -145,6 +148,7 @@ def train_dino(config, resume_dir=None):
         config["data"]["dataset_yaml"],
         img_size=imgsz,
         augmentation_config=training_config,
+        norm=config["data"].get("norm", "dataset"),
     )
     close_mosaic = max(int(training_config.get("close_mosaic", 0)), 0)
     # When to close

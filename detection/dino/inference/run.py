@@ -52,6 +52,7 @@ def infer_dino(config, context):
         data_split=data_split,
         img_size=imgsz,
         letterbox=True,
+        norm=run_config["data"].get("norm", "dataset"),
     )
     num_workers = max(int(inference_config.get("workers", 0)), 0)
     infer_loader = DataLoader(

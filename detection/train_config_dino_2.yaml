@@ -9,6 +9,9 @@ model:
 
 data:
   dataset_yaml: "datasets/coco_match"
+  # "dataset": uses dataset mean/std for normalization
+  # "imagenet": uses ImageNet mean/std for normalization
+  norm: "dataset"
 
 output:
   # Root directory for run folders. Each run creates project/{YYYYMMDD_HHMMSS}/

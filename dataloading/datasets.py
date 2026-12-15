@@ -19,7 +19,7 @@ class BaseDetectionDataset:
     sample["input"]: RGB CHW resized normalized image.
 
     It handles dataset metadata and target loading:
-    - loads normalization statistics from stats_<img_size>.npy and scales them from [0, 1] to [0, 255] pixel units
+    - uses dataset or ImageNet normalization statistics scaled from [0, 1] to [0, 255] pixel units
     - loads class names and number of classes
     - builds a sorted list of label files
     - parses YOLO-format label files into class labels and bounding boxes
@@ -37,12 +37,14 @@ class BaseDetectionDataset:
         augmentation_config=None,
         img_format: str = "jpg",
         letterbox: bool = False,
+        norm: str = "dataset",
     ):
         self.dataset_root = Path(dataset_root)
         self.data_split = data_split
         self.img_dir = self.dataset_root / "images" / self.data_split
         self.img_size = int(img_size)
         self.stats_file = stats_file or f"stats_{self.img_size}.npy"
+        self.norm = norm
         self.img_format = img_format
         self.augment = bool(augment and self.data_split == "train")
         self.load_stats()
@@ -72,19 +74,24 @@ class BaseDetectionDataset:
         )
 
     def load_stats(self) -> None:
-        """Load dataset mean/std statistics and scale them from [0, 1] to [0, 255]
+        """Load mean/std statistics and scale them from [0, 1] to [0, 255]
         to normalize RGB image tensors whose pixel values remain in [0, 255]."""
-        stats_path = self.dataset_root / self.stats_file
-        if stats_path.exists():
+        if self.norm == "imagenet":
+            stats = {
+                "mean": np.array([0.485, 0.456, 0.406], dtype=np.float32),
+                "std": np.array([0.229, 0.224, 0.225], dtype=np.float32),
+            }
+        else:
+            stats_path = self.dataset_root / self.stats_file
+            if not stats_path.exists():
+                raise FileNotFoundError(f"Stats file not found: {stats_path}")
             # allow_pickle=True allows loading Python objects like dict, .npy file may be a dict
             # .item() transforms to a dict
             stats = np.load(stats_path, allow_pickle=True).item()
-            self.stats = {
-                "mean": stats["mean"] * np.float32(255.0),
-                "std": np.clip(stats["std"], min=1e-6) * np.float32(255.0),
-            }
-        else:
-            raise FileNotFoundError(f"Stats file not found: {stats_path}")
+        self.stats = {
+            "mean": stats["mean"] * np.float32(255.0),
+            "std": np.clip(stats["std"], min=1e-6) * np.float32(255.0),
+        }
         # Transform mean and std to torch tensors and reshape to [C, 1, 1] for broadcasting
         self.mean = torch.from_numpy(self.stats["mean"]).to(dtype=torch.float32).view(-1, 1, 1)
         self.std = torch.from_numpy(self.stats["std"]).to(dtype=torch.float32).view(-1, 1, 1)
